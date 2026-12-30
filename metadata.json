@@ -1,0 +1,6 @@
+{
+  "name": "EasyDOC",
+  "description": "Dokumente fotografieren, sofort verständlich erklären lassen, als Text bearbeiten, in 5 Sprachen übersetzen & vorlesen lassen, Fachbegriffe mit Textmarker antippen und Erklärgrafiken erstellen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

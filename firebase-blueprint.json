@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "ScannedDocument": {
+      "title": "ScannedDocument",
+      "description": "A photographed or selected document analyzed by Gemini with editable text, plain-language glossary, multilingual translations, and reply draft.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the parent userId path segment."
+        },
+        "title": {
+          "type": "string",
+          "description": "Concise German document title extracted by AI or edited by the user."
+        },
+        "category": {
+          "type": "string",
+          "description": "Document category label such as Behörde, Vertrag, Rechnung, Medizin, Brief, or Sonstiges."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Immediate plain-German explanation of what the document says and means."
+        },
+        "keyPoints": {
+          "type": "array",
+          "description": "Bounded list of up to 30 important facts, dates, amounts, or action items."
+        },
+        "extractedText": {
+          "type": "string",
+          "description": "Original OCR text extracted from the photographed document (immutable after creation)."
+        },
+        "editableText": {
+          "type": "string",
+          "description": "User-editable text version of the document."
+        },
+        "simpleExplanation": {
+          "type": "string",
+          "description": "Easy-to-read German explanation (Leichte Sprache) with technical terms explained."
+        },
+        "glossary": {
+          "type": "array",
+          "description": "Bounded list of up to 50 difficult technical terms with plain-language explanations for highlighter tap targets."
+        },
+        "translations": {
+          "type": "object",
+          "description": "Map of ISO language codes (ar, pl, en, zh, ru) to translated document text."
+        },
+        "replyDraft": {
+          "type": "string",
+          "description": "Most recent AI-generated and user-editable reply letter or email draft."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() upon document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp() on every mutation."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "summary",
+        "keyPoints",
+        "extractedText",
+        "editableText",
+        "simpleExplanation",
+        "glossary",
+        "translations",
+        "replyDraft",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/documents/{documentId}": {
+      "schema": {
+        "$ref": "#/entities/ScannedDocument"
+      },
+      "description": "Private user-scoped archive of analyzed documents."
+    }
+  }
+}

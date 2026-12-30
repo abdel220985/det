@@ -1,0 +1,96 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidScannedDocument(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.summary is string && data.summary.size() <= 15000 &&
+             data.keyPoints is list && data.keyPoints.size() <= 30 &&
+             (data.keyPoints.size() == 0 || data.keyPoints[0] is string) &&
+             data.extractedText is string && data.extractedText.size() <= 60000 &&
+             data.editableText is string && data.editableText.size() <= 60000 &&
+             data.simpleExplanation is string && data.simpleExplanation.size() <= 20000 &&
+             data.glossary is list && data.glossary.size() <= 50 &&
+             (data.glossary.size() == 0 || data.glossary[0] is map) &&
+             data.translations is map &&
+             data.translations.keys().hasOnly(['ar', 'pl', 'en', 'zh', 'ru']) &&
+             data.replyDraft is string && data.replyDraft.size() <= 30000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/documents/{documentId} {
+      allow get: if isOwner(userId) && isValidId(documentId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(documentId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'category', 'summary', 'keyPoints',
+                         'extractedText', 'editableText', 'simpleExplanation',
+                         'glossary', 'translations', 'replyDraft',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'category', 'summary', 'keyPoints',
+                         'extractedText', 'editableText', 'simpleExplanation',
+                         'glossary', 'translations', 'replyDraft',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidScannedDocument(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(documentId) &&
+                       isValidScannedDocument(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().extractedText == existing().extractedText &&
+                       (
+                         // Action 1: Edit document title and editable text
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'editableText', 'updatedAt']) ||
+                         // Action 2: Save plain-language explanation and highlighter glossary
+                         incoming().diff(existing()).affectedKeys().hasOnly(['simpleExplanation', 'glossary', 'updatedAt']) ||
+                         // Action 3: Save or update translations map
+                         incoming().diff(existing()).affectedKeys().hasOnly(['translations', 'updatedAt']) ||
+                         // Action 4: Save or edit reply draft
+                         incoming().diff(existing()).affectedKeys().hasOnly(['replyDraft', 'updatedAt']) ||
+                         // Action 5: Regenerate understandable summary and simple explanation from extracted text
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'summary', 'simpleExplanation', 'keyPoints', 'glossary', 'editableText', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(documentId);
+    }
+  }
+}
